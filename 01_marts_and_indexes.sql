@@ -1,12 +1,7 @@
-select*from tl_distribution_centers limit 100;
-select*from tl_users limit 100;
-select*from tl_products limit 100;
-select*from tl_inventory_items limit 100;
-select*from tl_orders limit 100;
-select*from tl_order_items limit 100;
-select*from tl_events limit 100;
+-- выделяем память под тяжелую группировку 2.4 млн строк кликстрима
 SET work_mem = '1900MB';
 --------------------------------------------------
+-- Витрина 1: очищенные продажи, товары и расчет чистой прибыли по позициям
 begin;
 
 create materialized view sales as
@@ -28,16 +23,15 @@ join tl_users tu on oi.user_id = tu.user_id;
 
 create unique index indx_sales_id on sales(order_item_id);
 create index idx_sales_created_at on sales(created_date);
-----------------------------------------------------
-commit;
-rollback;
-select*from sales limit 100;
 
+commit;
+----------------------------------------------------
+-- Витрина 2: свертка сырых событий в сессии с флагами прохождения этапов воронки
 begin;
 
 create materialized view funnel as
 select session_id,
-		date_trunc('day', min(created_at) )::date as session_date, 
+		date_trunc('day', min(created_at))::date as session_date, 
 		max(user_id) as user_id,
 		max(traffic_source) as traffic_source,
 		max(case when event_type = 'home' then 1 else 0 end) as has_home,
@@ -53,10 +47,10 @@ create unique index idx_funnel_session_id on funnel(session_id);
 create index idx_funnel_session_date on funnel(session_date);
 
 commit;
-rollback;
-select*from funnel;
 -------------------------------------------
+-- Витрина 3: профиль клиентов, кол-во выкупленных заказов, даты покупок и LTV
 begin;
+
 create materialized view users_cohorts as
 with user_sales as(
 select user_id,
@@ -81,25 +75,28 @@ select tu.user_id,
 from tl_users tu
 left join user_sales us on tu.user_id = us.user_id;
 
-create unique index idx_users_cohorts_user_id ON users_cohorts(user_id);;
+create unique index idx_users_cohorts_user_id ON users_cohorts(user_id);
 create index idx_users_cohorts_reg_date ON users_cohorts(reg_date);
-select*from users_cohorts;
 
 commit;
 
-select*from sales;
-select*from funnel;
-select*from users_cohorts;
---------------------------------------------------1
+-- обычные VIEW-обертки, чтобы Power BI видел материализованные витрины при импорте
+create view v_sales as select * from sales;
+create view v_funnel as select * from funnel;
+create view v_users_cohorts as select * from users_cohorts;
+
+--------------------------------------------------
+-- Запрос 1: конверсия воронки по каждому источнику трафика
 select traffic_source,
 		count(session_id) as cnt_id,
 		sum(has_product) as cnt_has_product,
 		sum(has_cart) as cnt_has_cart,
 		sum(has_purchase) as cnt_has_purchase,
-		round(100.0*sum(has_purchase)/count(session_id),2)
+		round(100.0*sum(has_purchase)/count(session_id),2) as cr_pct
 from funnel
 group by traffic_source;
----------------------------------------------------2
+---------------------------------------------------
+-- Запрос 2: ABC-анализ категорий товаров по накопительной доле чистой прибыли
 with cat_profit as (
 select category, 
 		sum(sale_price) as net_revenue,
@@ -118,7 +115,8 @@ select category,
 			else 'C' end as abc_profit
 from cat_profit
 order by net_profit desc;
------------------------------------------------------3
+-----------------------------------------------------
+-- Запрос 3: нумерация заказов клиента и расчет среднего интервала между повторными покупками
 with user_orders as (
 select user_id,
 		order_id,
@@ -127,7 +125,7 @@ from sales
 where status not in ('Cancelled', 'Returned')
 group by user_id, order_id
 ),
-nambered_orders as(
+numbered_orders as(
 select user_id,
 		order_id,
 		order_date,
@@ -137,12 +135,13 @@ from user_orders)
 select order_num,
 		count(order_id) as order_cnt,
 		round(avg(order_date - prev_order_date),2) as avg_days_since_prev_order
-from nambered_orders
+from numbered_orders
 group by order_num
 order by order_num asc;
---------------------------------------------------4
+--------------------------------------------------
+-- Запрос 4: когортный анализ по годам регистрации, конверсия в покупателя и средний LTV
 select extract(year from reg_date) as reg_year,
-		count(user_id),
+		count(user_id) as total_users,
 		count(case when total_orders > 0 then user_id end) as buyers_cnt,
 		round(100.0*count(case when total_orders>0 then user_id end)/count(user_id),2) as reg_to_buyer_pct,
 		round(avg(ltv),2) as avg_ltv_all_users,
