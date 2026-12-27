@@ -65,6 +65,6 @@
 ## 📂 Структура репозитория
 * `01_marts_and_indexes.sql` — DDL-скрипты создания материализованных витрин, индексов и представлений.
 * `02_analytical_queries.sql` — SQL-запросы с оконными функциями, ABC-анализом и когортами.
-* `dashboard.pbix` — файл интерактивного отчёта Power BI (скачать можно в разделе **[Releases](...)**).
+* `dashboard.pbix` — файл интерактивного отчёта Power BI (скачать можно в разделе **[Releases]([...](https://github.com/Vladimir24arm/ecommerce-dwh-powerbi/releases/tag/v1.0))**).
 
 * `images/` — скриншоты страниц дашборда.
