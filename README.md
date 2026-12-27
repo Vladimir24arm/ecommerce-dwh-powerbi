@@ -49,16 +49,16 @@
 ## 📈 Дашборд Power BI
 
 ### 1. Финансы и продажи
-![Финансы](<img width="1919" height="1098" alt="Снимок экрана 2026-12-27 171042" src="https://github.com/user-attachments/assets/876a2af9-57de-4301-b8c8-faefbc483636" />
-)
+<img width="1919" height="1098" alt="Снимок экрана 2026-12-27 171042" src="https://github.com/user-attachments/assets/876a2af9-57de-4301-b8c8-faefbc483636" />
+
 
 ### 2. Продуктовая воронка
-![Продуктовая воронка](<img width="1919" height="1096" alt="Снимок экрана 2026-12-27 171108" src="https://github.com/user-attachments/assets/1982740f-0eef-436d-991e-186c321c4ca1" />
-)
+<img width="1919" height="1096" alt="Снимок экрана 2026-12-27 171108" src="https://github.com/user-attachments/assets/1982740f-0eef-436d-991e-186c321c4ca1" />
+
 
 ### 3. Клиенты и удержание
-![Клиенты и удержание](<img width="1919" height="1096" alt="Снимок экрана 2026-12-27 171125" src="https://github.com/user-attachments/assets/2f90c5b4-2bb2-4f35-8e65-0b72d08ccbb2" />
-)
+<img width="1919" height="1096" alt="Снимок экрана 2026-12-27 171125" src="https://github.com/user-attachments/assets/2f90c5b4-2bb2-4f35-8e65-0b72d08ccbb2" />
+
 
 ---
 
